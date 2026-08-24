@@ -1,0 +1,1017 @@
+\documentclass[12pt]{article}
+
+% ============================================================
+%  PAGE GEOMETRY AND SPACING
+% ============================================================
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{charter}
+\usepackage{setspace}
+\singlespacing
+
+% ============================================================
+%  GENERAL PACKAGES
+% ============================================================
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta,shapes.geometric,decorations.pathreplacing,patterns}
+\usepackage{amsmath,amssymb}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{imakeidx}
+\usepackage[nopostdot,toc,numberedsection=autolabel]{glossaries}
+\usepackage[colorlinks=true]{hyperref}
+
+% ============================================================
+%  COLOUR PALETTE (no blue tones anywhere in the document)
+% ============================================================
+\definecolor{maroon}{HTML}{7B241C}
+\definecolor{graphite}{HTML}{3B3B3B}
+\definecolor{sand}{HTML}{C9A66B}
+\definecolor{forest}{HTML}{3E5C3A}
+\definecolor{tablehead}{HTML}{EDE6DA}
+\definecolor{ganttdark}{HTML}{4A4A48}
+\definecolor{ganttlight}{HTML}{D9C7A3}
+\definecolor{codebg}{HTML}{F7F3EC}
+\definecolor{codeframe}{HTML}{9C8867}
+
+\hypersetup{
+  linkcolor=maroon,
+  citecolor=forest,
+  urlcolor=maroon,
+  pdftitle={Vector Processors, from Cray to GPUs},
+  pdfauthor={Arnav Pravin Mhaske, Ashish Meena, Akemjot Singh, Aditya Singh}
+}
+
+\titleformat{\section}{\large\bfseries\color{maroon}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{graphite}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\itshape}{\thesubsubsection}{0.6em}{}
+
+\setlist[itemize]{topsep=2pt,itemsep=2pt}
+\setlist[enumerate]{topsep=2pt,itemsep=2pt}
+
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\itshape Vector Processors, from Cray to GPUs}
+\fancyhead[R]{\small\itshape Draft-I, Section 1}
+\fancyfoot[C]{\small\thepage}
+
+% ============================================================
+%  CODE LISTINGS STYLE (non-blue palette)
+% ============================================================
+\lstdefinestyle{codestyle}{
+  backgroundcolor=\color{codebg},
+  rulecolor=\color{codeframe},
+  frame=single,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{maroon}\bfseries,
+  commentstyle=\color{forest}\itshape,
+  stringstyle=\color{graphite},
+  numbers=left,
+  numberstyle=\tiny\color{graphite},
+  numbersep=8pt,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2,
+  captionpos=b
+}
+\lstset{style=codestyle}
+
+% ============================================================
+%  INDEX AND GLOSSARY
+% ============================================================
+\makeindex[columns=2,title=Index,intoc]
+\makeglossaries
+
+\newglossaryentry{vecproc}{name={vector processor},description={A processor whose basic unit of computation is a vector of primitive data elements; a single instruction can load, store, or operate on many elements at once}}
+\newglossaryentry{scalarproc}{name={scalar processor},description={A processor that fetches, decodes, and executes instructions that operate on one data element at a time}}
+\newglossaryentry{simd}{name={SIMD},description={Single Instruction, Multiple Data --- a class of parallel architecture in which one instruction stream operates on several data elements simultaneously; category (b) of Flynn's taxonomy}}
+\newglossaryentry{simt}{name={SIMT},description={Single Instruction, Multiple Threads --- the execution model used by modern GPUs in which independent threads execute the same instruction on separate data, but may diverge and reconverge}}
+\newglossaryentry{datalane}{name={data lane},description={One of the parallel hardware paths inside a vector unit that carries out an operation on a single vector element}}
+\newglossaryentry{stripmining}{name={strip mining},description={The compiler technique of splitting a long vector loop into a sequence of shorter loop iterations that fit the width of the available vector registers}}
+\newglossaryentry{predication}{name={predication},description={A technique in which an instruction is annotated with a condition; the instruction executes normally if the condition is true and behaves as a no-operation otherwise, avoiding a branch}}
+\newglossaryentry{chaining}{name={vector chaining},description={A forwarding mechanism in which the first result produced by one vector functional unit is fed directly into a second functional unit before the first vector operation has finished, without waiting for the whole vector register to be written}}
+\newglossaryentry{warp}{name={warp},description={A group of threads, typically 32 on NVIDIA hardware, that is scheduled and executed together on a Streaming Multiprocessor, one instruction at a time}}
+\newglossaryentry{sm}{name={streaming multiprocessor (SM)},description={The basic processing unit of an NVIDIA GPU, containing an array of CUDA cores, a register file, shared memory, and one or more warp schedulers}}
+\newglossaryentry{divergence}{name={warp divergence},description={The situation in which threads within the same warp take different control-flow paths, forcing the hardware to execute each path serially with the inactive threads masked off}}
+\newglossaryentry{coalescing}{name={memory coalescing},description={The combining of multiple per-thread memory accesses that fall in the same aligned memory segment into a single wide transaction, improving effective bandwidth}}
+\newglossaryentry{xmm}{name={XMM register},description={A 128-bit vector register introduced with the x86 SSE instruction set, capable of holding four 32-bit, eight 16-bit, or sixteen 8-bit values}}
+\newglossaryentry{flynn}{name={Flynn's taxonomy},description={A 1966/1972 classification of computer architectures into SISD, SIMD, MISD, and MIMD categories, based on the number of concurrent instruction and data streams}}
+\newglossaryentry{gpgpu}{name={GPGPU},description={General-Purpose computing on Graphics Processing Units --- the use of a GPU's parallel hardware for non-graphics, general computational workloads}}
+\newglossaryentry{bankconflict}{name={bank conflict},description={A stall that occurs when two or more simultaneous memory requests target the same memory bank, forcing the requests to be serialized}}
+\newglossaryentry{reconvergence}{name={reconvergence},description={The point in a program at which divergent threads within a warp resume executing the same instruction stream together}}
+
+% ============================================================
+% TITLE
+% ============================================================
+\title{\textbf{TERM PAPER DRAFT-I}\\[4pt]\Large Vector Processors, from Cray to GPUs}
+\author{}
+\date{}
+
+\begin{document}
+
+% ================= TITLE PAGE =================
+\begin{titlepage}
+\centering
+\vspace*{1.7cm}
+{\Huge\bfseries\color{maroon} TERM PAPER DRAFT-I\par}
+\vspace{0.6cm}
+{\Large\bfseries Vector Processors, from Cray to GPUs\par}
+\vspace{0.6cm}
+{\itshape A study of the evolution of data-level parallelism from early vector supercomputers through SIMD extensions to the SIMT model of modern GPUs\par}
+\vspace{1.3cm}
+{\large\bfseries Section 1: Work Done as of 24 August 2026\par}
+\vspace{1cm}
+{\large Team Members:\par}
+\vspace{0.3cm}
+\begin{tabular}{l}
+Arnav Pravin Mhaske, 2024EE10730 \\
+Ashish Meena, 2024EE10815 \\
+Akemjot Singh, 2024EE10728 \\
+Aditya Singh, 2024EE10630
+\end{tabular}
+\vspace{1.2cm}
+
+{\normalsize Department of Electrical Engineering\par}
+{\normalsize Indian Institute of Technology Delhi\par}
+\vspace{0.4cm}
+{\normalsize Advisor: Prof. Sumantra Dutta Roy\par}
+\vfill
+{\small This draft is submitted as a milestone progress report and is evaluated independently of the final term paper.\par}
+\end{titlepage}
+
+% ================= COPYRIGHT PAGE (page 2) =================
+\newpage
+\thispagestyle{empty}
+\vspace*{3cm}
+\begin{center}
+{\large\bfseries Copyright Assignment}
+\end{center}
+\vspace{0.8cm}
+\noindent
+This document is submitted as coursework at the Indian Institute of Technology Delhi. Except where explicitly cited, all intellectual property rights (IPR) in the original text, analysis, diagrams, and figures contained in this report vest with the Indian Institute of Technology Delhi, in accordance with the Institute's policy on student coursework submissions.
+
+\vspace{0.4cm}
+\noindent
+Material that has been quoted, adapted, summarised, or reproduced from external sources --- including but not limited to journal articles, technical whitepapers, conference proceedings, and textbooks --- remains the intellectual property of its respective authors and publishers. Such material is used here strictly for academic, non-commercial purposes and is attributed in the text and in the References section.
+
+\vspace{0.4cm}
+\noindent
+Figures and diagrams that are original to this report (block diagrams, Gantt charts, and architectural sketches produced by the authors) are covered by the same assignment of rights described above. Any figure adapted from a cited source is marked as such in its caption.
+
+\vspace{1.5cm}
+\noindent
+\begin{tabular}{@{}p{0.45\textwidth}p{0.45\textwidth}@{}}
+Arnav Pravin Mhaske \dotfill & Date \dotfill \\[10pt]
+Ashish Meena \dotfill & Date \dotfill \\[10pt]
+Akemjot Singh \dotfill & Date \dotfill \\[10pt]
+Aditya Singh \dotfill & Date \dotfill \\
+\end{tabular}
+
+% ================= ACKNOWLEDGEMENT PAGE (page 3) =================
+\newpage
+\thispagestyle{empty}
+\vspace*{2.5cm}
+\begin{center}
+{\large\bfseries Acknowledgement}
+\end{center}
+\vspace{0.8cm}
+\noindent
+We would like to thank our advisor, \textbf{Prof. Sumantra Dutta Roy}, for agreeing to guide this term paper and for the initial discussion that helped us narrow a broad topic --- the history of data-level parallelism --- down to a research question that we could realistically address in the time available.
+
+\vspace{0.4cm}
+\noindent
+We are also grateful to the teaching assistants of the computer architecture course for pointing us to the relevant sections of the prescribed textbook and for clarifying a few doubts about vector chaining and warp scheduling during office hours.
+
+\vspace{0.4cm}
+\noindent
+We gratefully acknowledge the \textbf{Department of Electrical Engineering, IIT Delhi}, for the coursework structure, library access, and computing resources that made the reading and drafting of this report possible.
+
+\vspace{0.4cm}
+\noindent
+We also acknowledge \textbf{Indian Institute of Technology Delhi} as an institution for the physical and digital infrastructure, including access to IEEE Xplore and the ACM Digital Library through the central library, without which several of the primary sources cited in this draft would not have been available to us.
+
+\vspace{0.4cm}
+\noindent
+Any errors of fact or interpretation that remain in this draft are ours alone.
+
+% ================= FRONT MATTER: TOC / LOF / LOT =================
+\newpage
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables
+\newpage
+
+% ============================================================
+% ============================================================
+
+\section{What Is The Chosen Topic?}
+
+Our topic is ``Vector Processors, from Cray to GPUs.'' We plan to trace data-level parallelism from early vector supercomputers through SIMD extensions in commodity processors and finally to modern GPUs. We will compare vector processing, SIMD, and the SIMT model used by GPUs, with particular attention to the architectural changes between them. The main aim is to understand why the same basic idea --- processing many data elements together --- has been implemented so differently across four decades of hardware.
+
+\subsection*{Defining the Scope}
+
+We first need a few definitions from Chapter 12 of the textbook \cite{sarangi2015}. A \gls{vecproc}\index{vector processor} treats a vector of primitive data types, such as integers or floating-point numbers, as the basic unit of data. It can load, store, and perform arithmetic operations on several elements as part of one vector instruction. A \gls{scalarproc}, in contrast, normally works on individual data elements, one at a time, one instruction at a time.
+
+The key insight behind vector processing is not exotic. Many computational problems --- scientific simulation, image and graphics processing, and, more recently, machine learning --- involve applying the same operation to large arrays of data. Rather than writing a loop that touches one element per iteration, a vector machine lets the programmer, or the compiler, express this repetition directly as hardware parallelism. This shift in perspective is the main idea that we will use throughout the paper.
+
+The Cray-1 (1976)\index{Cray-1} is the best-known early vector supercomputer \cite{russell1978}. Its vector registers held 64 elements each, and the whole machine was organised around sustained vector throughput rather than single-instruction latency. As semiconductor economics changed over the following decades, and building a bespoke supercomputer became harder to justify commercially, vector processing split along three separate paths:
+
+\begin{itemize}
+\item Vector supercomputers (Cray, NEC, Fujitsu) kept pushing raw performance for scientific computing, largely in national labs and weather-forecasting centres.
+\item SIMD extensions (MMX, SSE, AVX, NEON) brought a scaled-down form of vector capability into ordinary desktop and mobile processors.
+\item Graphics Processing Units absorbed and then transformed these ideas for the specific, and eventually general-purpose, needs of massively parallel workloads.
+\end{itemize}
+
+To understand this progression properly we look at both the architecture and the practical constraints behind each design choice --- power, die area, memory bandwidth, unit cost, and the programming model exposed to software.
+
+\section{How Does This Map to a Chapter in Our Textbook}
+
+Most of our topic comes directly from Chapter 12 of the textbook, Multiprocessor Systems, specifically Section 12.5, SIMD Multiprocessors. To properly understand vector processors, though, we first had to revisit the fundamentals of processor design covered in Chapter 9.
+
+\subsection*{Background from Chapter 9}
+
+Section 9.2 describes the five stages of instruction processing in a conventional pipeline \cite{sarangi2015}:
+
+\begin{itemize}
+\item \textbf{Instruction Fetch (IF)}: fetches the instruction from memory using the program counter.
+\item \textbf{Operand Fetch (OF)}: decodes the instruction, reads the source registers, and computes any immediates.
+\item \textbf{Execute (EX)}: performs ALU operations and computes branch outcomes.
+\item \textbf{Memory Access (MA)}: handles load and store instructions.
+\item \textbf{Register Writeback (RW)}: writes results back into the register file.
+\end{itemize}
+
+A scalar processor processes one piece of data per instruction. An \texttt{add r1, r2, r3} instruction adds the contents of two 32-bit registers and stores the result in a third register --- nothing more. That is entirely adequate for general-purpose code, but if we want to add two arrays of 1000 floating-point numbers, we need 1000 separate add instructions, each paying the full cost of fetch, decode, and writeback. Figure~\ref{fig:scalarvector} sketches the contrast.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,>=Stealth]
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=tablehead] (if1) at (0,2.4) {IF};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=tablehead,right=0.15cm of if1] (of1) {OF};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=tablehead,right=0.15cm of of1] (ex1) {EX};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=tablehead,right=0.15cm of ex1] (ma1) {MA};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=tablehead,right=0.15cm of ma1] (rw1) {RW};
+\node[left=0.3cm of if1,anchor=east] {Instr. $i$};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=white] (if2) at (0,1.2) {IF};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=white,right=0.15cm of if2] (of2) {OF};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=white,right=0.15cm of of2] (ex2) {EX};
+\node[left=0.3cm of if2,anchor=east] {Instr. $i{+}1$};
+\node[align=center,below=0.35cm of ex2] {\footnotesize One scalar add per instruction: 1000 elements need 1000 such instructions};
+
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=sand!70] (vif) at (0,-0.6) {IF};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=sand!70,right=0.15cm of vif] (vof) {OF};
+\node[draw,thick,minimum width=1.6cm,minimum height=2.1cm,fill=sand!40,right=0.15cm of vof] (vex) {\shortstack{EX\\lane 0\\lane 1\\$\vdots$\\lane $n{-}1$}};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=sand!70,right=0.15cm of vex] (vma) {MA};
+\node[draw,thick,minimum width=1.6cm,minimum height=0.9cm,fill=sand!70,right=0.15cm of vma] (vrw) {RW};
+\node[left=0.3cm of vif,anchor=east] {\texttt{vadd}};
+\node[align=center,below=0.55cm of vex] {\footnotesize One vector instruction drives $n$ data lanes in parallel};
+\end{tikzpicture}
+\caption{Scalar pipeline issuing one add per element, versus a vector pipeline in which a single \texttt{vadd} instruction drives $n$ parallel data lanes.}
+\label{fig:scalarvector}
+\end{figure}
+
+\subsection*{Mapping from Chapter 12}
+
+Table~\ref{tab:mapping} shows how the different parts of our paper map onto specific sections of the textbook.
+
+\begin{longtable}{p{0.33\textwidth}p{0.57\textwidth}}
+\caption{Mapping between sections of this paper and the prescribed textbook.}\label{tab:mapping}\\
+\toprule
+\rowcolor{tablehead}\textbf{Part of the Paper} & \textbf{Where It Comes From in the Text} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tablehead}\textbf{Part of the Paper} & \textbf{Where It Comes From in the Text} \\
+\midrule
+\endhead
+The basics of a normal processor & Chapter 9, Section 9.2 (``Units in a Processor'') --- needed as foundation before understanding vector processors \\[4pt]
+Background on vector processors & Chapter 12, Section 12.5.1 (``SIMD --- Vector Processors'') --- defines what a vector processor is and provides historical context \\[4pt]
+Software interface for vector processors & Chapter 12, Section 12.5.2 (``Software Interface'') --- describes vector registers, load/store instructions, and data lanes \\[4pt]
+Practical example using SSE & Chapter 12, Section 12.5.3 (``A Practical Example using SSE Instructions'') --- shows actual C code with SSE intrinsics \\[4pt]
+Handling conditional execution & Chapter 12, Section 12.5.4 (``Predicated Instructions'') --- explains how vector processors handle branches and conditionals \\[4pt]
+Design of vector processors & Chapter 12, Section 12.5.5 (``Design of a Vector Processor'') --- describes the hardware implementation \\[4pt]
+GPU architectures & Appendix B, Sections B.2.2 (``GPU Compute Engines'') and B.3 (``Streaming Multiprocessors'') \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Key Concepts We Have Encountered}
+
+Section 12.5.1 gives useful historical context. Vector processing has roots in systolic arrays and early supercomputer design, and the Cray-1 remains the iconic product of that era. These early machines were built almost entirely for scientific workloads consisting of linear algebra --- vectors and matrices, again and again.
+
+The textbook describes a real turning point in the late 1990s \cite{sarangi2015}: personal computers began to be used for research and scientific work that had previously required a dedicated supercomputer. Rather than design a new custom processor for every workload, engineers started pushing vector capability into regular commodity CPUs. Graphics processors evolved along a related but distinct path, driven in large part by gaming, which demands enormous throughput for illumination, shadows, animation, and colour processing --- all, at their core, matrix arithmetic on points and pixels. Intel added MMX and SSE1--4, AMD added 3DNow!, and ARM added the NEON vector ISA, each bringing a scaled version of vector processing to ordinary hardware.
+
+Section 12.5.2 introduces the software interface: vector registers that hold several data elements at once. The x86 SSE instruction set, for instance, uses 128-bit \gls{xmm}\index{XMM register}s. Depending on the chosen element size, one register can hold four 32-bit values, eight 16-bit values, or sixteen 8-bit values (Figure~\ref{fig:xmm}).
+
+We also encountered \gls{stripmining}\index{strip mining} --- breaking a vector computation into a sequence of loop iterations sized to match the vector register width. If a vector register holds 16 integers and we need to operate on 1024 of them, we need a loop with 64 iterations, each processing one full register's worth of data.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+\foreach \i in {0,...,3}{
+  \draw[thick,fill=sand!40] (\i*2,0) rectangle ++(2,0.9);
+  \node at (\i*2+1,0.45) {32-bit lane \i};
+}
+\draw[very thick] (0,0) rectangle (8,0.9);
+\node[below=0.15cm] at (4,0) {\footnotesize 128-bit XMM register --- four 32-bit lanes};
+\end{tikzpicture}
+\caption{Layout of a 128-bit x86 XMM register when used to hold four 32-bit single-precision floating-point values.}
+\label{fig:xmm}
+\end{figure}
+
+\subsection*{Advisor}
+
+Since most of our area of interest is covered within Chapters 9 and 12 of the prescribed textbook, we understand that \textbf{Prof.\ Sumantra Dutta Roy} will be our advisor for this term paper.
+
+\subsection*{Flynn's Taxonomy and Classification}
+
+An important framework we encountered is \gls{flynn}\index{Flynn's taxonomy}, dating to 1966 and formalised in 1972 \cite{flynn1972}. It helps situate vector processors within the broader landscape of parallel machines:
+
+\begin{itemize}
+\item \textbf{SISD} (Single Instruction, Single Data): a standard uniprocessor --- the baseline scalar processor.
+\item \textbf{SIMD} (Single Instruction, Multiple Data): a processor that applies one instruction to multiple data streams at once. Vector processors and GPUs both fall under this heading, at least loosely.
+\item \textbf{MISD} (Multiple Instruction, Single Data): rare in practice, mostly seen in fault-tolerant systems that run several independent computations on the same input for redundancy.
+\item \textbf{MIMD} (Multiple Instruction, Multiple Data): multiple processors, each running different instructions on different data.
+\end{itemize}
+
+Within MIMD systems there are two further, useful subcategories: \textbf{SPMD} (Single Program, Multiple Data), where multiple copies of the same program run on different cores, and \textbf{MPMD} (Multiple Program, Multiple Data), where genuinely different programs run on different processors. Vector processors sit firmly in the SIMD category, which is precisely why they are discussed in Section 12.5 of the textbook rather than in the chapters on multicore or distributed systems.
+
+\section{Progress: Gantt Chart}
+
+The chart below summarises the current work plan and progress. The timeline is measured in weeks from 3 August 2026, when the term paper assignment was announced. Shaded cells indicate the active weeks for each task, or the week of a milestone.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.85cm,y=0.72cm,font=\small]
+	\def\nweeks{13}
+	\def\ntasks{7}
+
+	\node[anchor=east] at (0,-0.5) {Task 1: Read Ch.9 \& Ch.12};
+	\node[anchor=east] at (0,-1.5) {Task 2: Collect papers / Zotero};
+	\node[anchor=east] at (0,-2.5) {Milestone: Background done};
+	\node[anchor=east] at (0,-3.5) {Task 3: Detailed reading};
+	\node[anchor=east] at (0,-4.5) {Task 4: Build timeline};
+	\node[anchor=east] at (0,-5.5) {Task 5: Meet Advisor};
+	\node[anchor=east] at (0,-6.5) {Milestone: Draft 2 done};
+
+	\foreach \w in {1,...,\nweeks}{
+		\node[fill=ganttdark,text=white,minimum width=0.85cm,minimum height=0.6cm,font=\small\bfseries] at (\w-0.5,0) {\w};
+	}
+
+	\foreach \r in {1,...,\ntasks}{
+		\foreach \w in {1,...,\nweeks}{
+			\draw[draw=gray!40] (\w-1,-\r+0.5+0.5-1) rectangle (\w,-\r+0.5-1+1);
+		}
+	}
+
+	\newcommand{\ganttbar}[3]{
+		\foreach \w in {#2,...,#3}{
+			\draw[fill=ganttlight,draw=gray!40] (\w-1,-#1+0.5+0.5-1) rectangle (\w,-#1+0.5-1+1);
+		}
+	}
+
+	\ganttbar{1}{1}{5}
+	\ganttbar{2}{2}{6}
+	\ganttbar{3}{5}{5}
+	\ganttbar{4}{6}{10}
+	\ganttbar{5}{8}{11}
+	\ganttbar{6}{9}{9}
+	\ganttbar{7}{12}{12}
+
+	\draw[thick] (0,0.5) rectangle (\nweeks,-\ntasks-0.5);
+\end{tikzpicture}
+\caption{Work progress by task, weeks counted from 3 August 2026.}
+\label{fig:gantt}
+\end{figure}
+
+\subsection*{Progress Summary by Task}
+
+Table~\ref{tab:progress} provides a detailed breakdown of each task, its target completion date, and the percentage completed as of 24 August 2026.
+
+\begin{longtable}{p{0.06\textwidth}p{0.60\textwidth}p{0.14\textwidth}p{0.10\textwidth}}
+\caption{Progress summary by work package and task.}\label{tab:progress}\\
+\toprule
+\rowcolor{tablehead}\textbf{WP} & \textbf{Task} & \textbf{Target Date} & \textbf{\% Complete} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tablehead}\textbf{WP} & \textbf{Task} & \textbf{Target Date} & \textbf{\% Complete} \\
+\midrule
+\endhead
+WP1 & Task 1: Read Chapter 9 \S9.2 and Chapter 12 \S12.5, including the sections on vector processors, software interface, predication, and design & 31 Aug 2026 & 70\% \\[6pt]
+WP1 & Task 2: Collect relevant papers and technical sources and organise them in the shared Zotero library & 7 Sep 2026 & 40\% \\[6pt]
+WP2 & Task 3: Complete detailed reading and notes for the Cray-1, Tesla, and Fermi sources and identify additional primary/technical sources & 14 Sep 2026 & 15\% \\[6pt]
+WP2 & Task 4: Develop the Cray-1 $\to$ SSE/AVX $\to$ GPU/SIMT timeline and identify the architectural changes at each stage & 21 Sep 2026 & 0\% \\[6pt]
+WP2 & Task 5: Meet our advisor to review the research direction and obtain feedback & 24 Sep 2026 & 0\% \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Detailed Status of Each Task}
+
+\subsubsection*{Task 1 --- 70\% Complete}
+
+We have finished reading Section 9.2 of Chapter 9, which covers the units in a processor and provided the necessary foundation. From Chapter 12, Section 12.5, we have read:
+
+\begin{itemize}
+\item Section 12.5.1: SIMD --- Vector Processors (background and history).
+\item Section 12.5.2: Software Interface (vector registers, instructions, strip mining).
+\item Section 12.5.3: A Practical Example using SSE Instructions (understanding the C code).
+\end{itemize}
+
+The remaining sections are:
+
+\begin{itemize}
+\item Section 12.5.4: Predicated Instructions (handling branches and conditionals in vector code).
+\item Section 12.5.5: Design of a Vector Processor (hardware implementation details).
+\item Appendix B sections on GPU Compute Engines and Streaming Multiprocessors.
+\end{itemize}
+
+We expect to finish this reading by 31 August 2026, as scheduled.
+
+\subsubsection*{Task 2 --- 40\% Complete}
+
+We have found four references so far: the Cray-1 paper \cite{russell1978}, the course textbook \cite{sarangi2015}, the NVIDIA Tesla paper \cite{lindholm2008}, and the NVIDIA Fermi whitepaper \cite{nvidia2009fermi}. Two additional GPU-related papers have been shortlisted: ``The Landscape of Parallel Computing Research: A View from Berkeley'' \cite{asanovic2006}, which gives useful context on why parallel computing matters more broadly, and ``A Survey of General-Purpose Computation on Graphics Hardware'' \cite{owens2007}, a survey that should help bridge the vector-to-GPU transition. We have also added Flynn's original taxonomy paper \cite{flynn1972} and Hennessy and Patterson's architecture textbook \cite{hennessy2019} as secondary references for terminology and cross-checking definitions.
+
+\subsubsection*{Task 3 --- 15\% Complete}
+
+We have read the relevant sections of the Cray-1 paper \cite{russell1978} and the corresponding textbook material \cite{sarangi2015}. The Cray-1 paper is particularly interesting because it is written from a first-hand, inside-the-company perspective rather than as a retrospective. From this reading we have learned the following about the Cray-1 architecture:
+
+\begin{itemize}
+\item It had 8 vector registers, each capable of holding 64 64-bit elements.
+\item Vector operations could be chained --- the output of one vector operation could feed directly into the next without waiting for the whole register to be written back.
+\item The memory system was designed to sustain roughly 80 megabytes per second of bandwidth.
+\item The machine ran at 80 MHz, which counted as revolutionary at the time.
+\end{itemize}
+
+We describe chaining and the Cray-1 memory-bank organisation in more depth in Appendix~C, since a proper explanation runs longer than fits comfortably in the main narrative.
+
+The Tesla paper \cite{lindholm2008} has so far been read only through its abstract and introduction. We understand that it describes the unified graphics and computing architecture NVIDIA introduced, combining vertex shaders, pixel shaders, and compute cores into one design. The Fermi whitepaper \cite{nvidia2009fermi} has been skimmed, focusing on the architectural improvements over Tesla, particularly the addition of L1/L2 caches and stronger double-precision performance. A detailed reading of both NVIDIA sources remains part of WP2, scheduled for weeks 6--10.
+
+\subsubsection*{Task 4 --- 0\% Complete}
+
+We have not started developing the timeline or identifying the specific architectural changes at each stage yet. Based on our preliminary reading, though, we can already outline the major transitions we expect to examine:
+
+\begin{enumerate}
+\item Cray-1 (1976) $\to$ Vector Supercomputers (1980s--1990s): the refinement of vector processing with longer vectors, more registers, and better memory bandwidth.
+\item Vector Supercomputers $\to$ SIMD Extensions (1990s--2000s): the move from specialised hardware to commodity processors with SSE/MMX/3DNow!, driven mostly by economics.
+\item SIMD Extensions $\to$ GPUs (2000s--present): the massive parallelism demanded by graphics workloads drove the development of GPUs, which adopted a SIMT model that generalises SIMD.
+\end{enumerate}
+
+\subsubsection*{Task 5 --- 0\% Complete}
+
+No progress yet; a meeting with the advisor is scheduled for week 9.
+
+\section{Research Question and Planned Paper Structure}
+
+\subsection*{Central Research Question}
+
+How did the idea of data-level parallelism develop from early vector supercomputers such as the Cray-1, through SIMD extensions in general-purpose processors such as SSE/AVX, into the SIMT architecture of modern GPUs?
+
+This question breaks down into five sub-questions we plan to address:
+
+\begin{enumerate}
+\item What were the key architectural features of early vector processors, and how did they achieve their performance?
+\item How did SIMD extensions bring vector-like capability to commodity processors, and what trade-offs did that involve?
+\item What is the actual relationship between SIMD and SIMT? Is SIMT simply SIMD with more threads, or is it fundamentally different?
+\item Why did GPUs become the dominant platform for data-parallel workloads, and what architectural features enabled this?
+\item What lessons from the history of vector processing apply to the design of future data-parallel architectures, including AI accelerators?
+\end{enumerate}
+
+\subsection*{Motivation for This Research Question}
+
+We chose this question because it connects architectures that are usually studied in isolation from one another. Placing them side by side should make it easier to see which ideas survived unchanged and which were reshaped by hardware constraints, cost, or the nature of the target workload. It also gives us a natural basis for discussing whether newer AI accelerators are repeating some of the same design patterns under a different name.
+
+\subsection*{Planned Paper Structure}
+
+\begin{enumerate}
+\item \textbf{Introduction} --- definition of data-level parallelism, scope, and thesis statement: the evolution from vector processors to GPUs is a continuous refinement of one idea, applying the same operation to many data elements, with the mechanism changing as technology, economics, and workloads changed.
+\item \textbf{Fundamentals: Scalar vs. Vector Processors} --- pipeline basics from Chapter 9, the limits of scalar processing for data-parallel work, the vector processor concept, and Flynn's taxonomy.
+\item \textbf{Early Vector Processors: The Cray-1 and Its Successors} --- the Cray-1 architecture, chaining and memory bandwidth, the wider ecosystem of vector supercomputers, and the eventual cost problem.
+\item \textbf{SIMD Extensions in General-Purpose Processors} --- motivation, MMX/SSE/AVX, the software interface (intrinsics, auto-vectorisation), predicated instructions, and the practical limits of register width.
+\item \textbf{Graphics Processors and the SIMT Model} --- origins in the graphics pipeline, the Tesla unification of vertex/pixel/compute shaders, streaming multiprocessors, warps, and the GPU memory hierarchy.
+\item \textbf{Architectural Comparison} --- execution models, bandwidth, control-flow handling, and programming models side by side.
+\item \textbf{Historical Timeline and Major Transitions} --- why each transition happened, and what we can generalise from it.
+\item \textbf{Conclusion} --- summary, implications for future architectures, and open questions.
+\end{enumerate}
+
+\subsection*{Key Technical Concepts to Be Developed}
+
+From Section 12.5.2, \textbf{data lanes}: if a vector instruction can perform $n$ operations simultaneously, we say the machine has $n$ data lanes, and the instruction executes across all $n$ lanes at once. From Section 12.5.3, \textbf{strip mining}, described above. From Section 12.5.4, \textbf{predicated instructions}: a variant of an ordinary load, store, or ALU instruction that executes normally when its associated condition is true and behaves as a no-op otherwise --- essential for handling branches inside vector code. From Appendix B, the \textbf{SIMT execution model}: multiple threads execute the same instruction on different data, but, unlike SIMD, they may diverge onto different paths and later reconverge, trading some efficiency for far more programming flexibility.
+
+\subsection*{Expected Challenges}
+
+\begin{enumerate}
+\item Balancing depth and breadth: vector processors, CPU SIMD, and GPUs are each large enough to be a term paper on their own, so we need enough architectural detail without turning the paper into a set of disconnected descriptions.
+\item Technical accuracy: SIMD and SIMT are frequently confused in casual usage, so we need to be precise about definitions and about where the analogy between them breaks down.
+\item Keeping the narrative coherent: the paper should read as a story about how data-level parallelism evolved, not as a stitched-together set of architecture summaries.
+\item Connecting to the textbook: we want to make good use of the assigned material while also going beyond it with primary sources.
+\end{enumerate}
+
+\section{Vector Processor Architecture: A Closer Look}
+
+Having covered the definitions, we now go one level deeper into how a real vector machine is built, using the Cray-1 as our running example.
+
+\subsection{Vector Registers and Functional Units}
+
+The Cray-1 organised its computation around eight vector registers, each holding 64 elements of 64 bits, alongside a smaller set of scalar registers for ordinary control-flow work \cite{russell1978}. A small number of pipelined functional units --- for addition, multiplication, and reciprocal approximation --- sat between the vector register file and memory, as sketched in Figure~\ref{fig:cray1}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,>=Stealth,node distance=0.6cm]
+\node[draw,thick,minimum width=3.2cm,minimum height=1.6cm,fill=tablehead,align=center] (vr) {Vector Register\\File\\(8 $\times$ 64 $\times$ 64-bit)};
+\node[draw,thick,minimum width=2.6cm,minimum height=0.8cm,fill=sand!40,right=1.6cm of vr,yshift=1.6cm] (add) {Vector Add};
+\node[draw,thick,minimum width=2.6cm,minimum height=0.8cm,fill=sand!40,right=1.6cm of vr] (mul) {Vector Multiply};
+\node[draw,thick,minimum width=2.6cm,minimum height=0.8cm,fill=sand!40,right=1.6cm of vr,yshift=-1.6cm] (recip) {Reciprocal Unit};
+\node[draw,thick,minimum width=3cm,minimum height=1.2cm,fill=white,left=1.8cm of vr,align=center] (mem) {Interleaved\\Memory Banks};
+\draw[->] (mem) -- node[above,font=\tiny]{load} (vr);
+\draw[<-,dashed] ($(mem.east)+(0,-0.35)$) -- node[below,font=\tiny]{store} ($(vr.west)+(0,-0.35)$);
+\draw[->] (vr) -- (add);
+\draw[->] (vr) -- (mul);
+\draw[->] (vr) -- (recip);
+\draw[->,dashed] (add) .. controls +(0.8,0.4) and +(0.8,-0.4) .. (mul);
+\node[align=center,below=1.0cm of mem,font=\footnotesize] {Dashed arrow: chaining path from\\one functional unit's output to the next};
+\end{tikzpicture}
+\caption{A simplified block diagram of the Cray-1 vector datapath: memory banks feed the vector register file, which in turn feeds pipelined functional units. The dashed arrow indicates a chained forwarding path.}
+\label{fig:cray1}
+\end{figure}
+
+\subsection{Vector Chaining}
+
+\Gls{chaining}\index{vector chaining} is what lets a Cray-class machine turn ``load, then add, then multiply'' into something close to a single pipelined operation rather than three separate passes over the data. The general idea, and the memory-bank arithmetic behind it, is developed at length in Appendix~C; here we only state the conclusion. Because each functional unit is itself pipelined, and because the result of one vector operation can be forwarded element-by-element into a second unit, a chain of dependent vector instructions can execute in close to the time of one, rather than the sum of all of them. This was an important reason the Cray-1 could achieve high vector performance despite its 80 MHz clock.
+
+\subsection{Memory Bandwidth and Bank Interleaving}
+
+Memory bandwidth is important because the functional units need a steady supply of data to maintain high throughput. The Cray-1's main memory was split into many independent banks, addressed so that consecutive elements of a vector landed in different banks. A closer treatment of bank conflicts appears in Appendix~C as well, since the topic needs more space than a single paragraph allows.
+
+\section{SIMD Extensions in General-Purpose Processors}
+
+\subsection{Why Vector Support Moved into Commodity CPUs}
+
+By the mid-1990s the economics had shifted. Building a dedicated vector supercomputer made sense for a handful of national labs, but not for the millions of desktop machines being sold every quarter. Intel's answer was MMX, followed by the SSE family (SSE1 through SSE4) and later AVX and AVX-512; AMD answered with 3DNow!; ARM eventually added NEON for the mobile and embedded space. All of these instruction sets share the same basic idea as a Cray vector register, just at a much smaller scale --- typically 128, 256, or 512 bits wide rather than 64 elements of 64 bits each.
+
+\subsection{A Practical Example}
+
+Section 12.5.3 of the textbook walks through a small C routine rewritten with SSE intrinsics. Listing~\ref{lst:sse} shows an equivalent example we wrote ourselves while working through the material: a simple element-wise addition of two single-precision arrays, first as ordinary scalar C, and then using SSE intrinsics operating on four floats at a time.
+
+\begin{lstlisting}[language=C,caption={Scalar array addition compared with an SSE-intrinsic version operating on four floats per instruction.},label={lst:sse}]
+// Scalar version: one float per loop iteration
+void add_scalar(float *a, float *b, float *c, int n) {
+    for (int i = 0; i < n; i++)
+        c[i] = a[i] + b[i];
+}
+
+// SSE version: four floats per loop iteration
+#include <xmmintrin.h>
+void add_sse(float *a, float *b, float *c, int n) {
+    int i;
+    for (i = 0; i + 4 <= n; i += 4) {
+        __m128 va = _mm_loadu_ps(&a[i]);
+        __m128 vb = _mm_loadu_ps(&b[i]);
+        __m128 vc = _mm_add_ps(va, vb);
+        _mm_storeu_ps(&c[i], vc);
+    }
+    for (; i < n; i++)      // remainder, strip-mined tail
+        c[i] = a[i] + b[i];
+}
+\end{lstlisting}
+
+The trailing scalar loop in \texttt{add\_sse} is the strip-mining remainder: if \texttt{n} is not a multiple of four, the last few elements cannot fill a whole XMM register and have to be handled the ordinary way.
+
+\subsection{Predication}
+
+Branches are awkward for any pipelined machine, and they are particularly awkward for a vector machine, where a single instruction is meant to apply to many elements uniformly. \Gls{predication}\index{predication} sidesteps the branch entirely. Consider the scalar statement \texttt{if (x < 10) x = x + 10;} applied to a whole vector \texttt{x}. A predicated implementation proceeds as follows, and is shown as a flow in Figure~\ref{fig:predication}:
+
+\begin{enumerate}
+\item Compare every element of vector \texttt{x} against 10 (\texttt{v.cmp}).
+\item Store the comparison outcome, one bit per lane, in a flags/mask register (\texttt{v.flags}).
+\item Execute a predicated add that only modifies lanes where the mask bit is set (\texttt{v.lt.add}); lanes where the mask bit is clear are left untouched, as if the instruction were a no-op for them.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,>=Stealth,node distance=1.1cm]
+\node[draw,thick,minimum width=3.4cm,minimum height=0.8cm,fill=tablehead] (cmp) {Compare: \texttt{x < 10}};
+\node[draw,thick,minimum width=3.4cm,minimum height=0.8cm,fill=tablehead,below=of cmp] (flag) {Write mask register};
+\node[draw,thick,minimum width=3.4cm,minimum height=0.8cm,fill=sand!40,below=of flag] (add) {Predicated add: \texttt{x += 10} where mask = 1};
+\draw[->] (cmp) -- (flag);
+\draw[->] (flag) -- (add);
+\node[right=1.0cm of flag,align=left,font=\footnotesize] {No branch is taken;\\masked lanes act as a no-op};
+\end{tikzpicture}
+\caption{Predicated execution flow: comparison, mask generation, and a masked update, with no control-flow branch.}
+\label{fig:predication}
+\end{figure}
+
+\section{Graphics Processors and the SIMT Model}
+
+\subsection{From Graphics Pipeline to General-Purpose Compute}
+
+GPUs did not begin as general-purpose parallel computers. They began as fixed-function graphics pipelines with separate hardware for vertex transformation and pixel shading. The Tesla architecture, described in \cite{lindholm2008}, was significant precisely because it unified these previously separate stages into one programmable array of cores, which could then be repurposed --- with the right driver and compiler support --- for computation that had nothing to do with graphics at all. This made it possible to use GPUs for general-purpose workloads such as matrix multiplication and physics simulation, rather than only for graphics.
+
+\subsection{Streaming Multiprocessors and Warps}
+
+A modern NVIDIA GPU is built from an array of \gls{sm}\index{streaming multiprocessor}s, each containing many CUDA cores, a register file, a chunk of fast on-chip shared memory, and one or more warp schedulers (Figure~\ref{fig:sm}). Threads are grouped into \gls{warp}\index{warp}s of 32; a warp scheduler issues one instruction for the whole warp at a time, so within a warp the execution really is SIMD-like even though the programming model is expressed in terms of independent threads.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,>=Stealth]
+\node[draw,thick,minimum width=8.4cm,minimum height=4.4cm] (sm) at (0,0) {};
+\node[above=0.05cm] at (sm.north) {Streaming Multiprocessor (SM)};
+\foreach \i in {0,...,3}{
+  \foreach \j in {0,...,3}{
+    \node[draw,fill=sand!45,minimum width=0.9cm,minimum height=0.5cm] at (-2.7+\i*1.1,1.3-\j*0.55) {\tiny core};
+  }
+}
+\node[draw,thick,fill=tablehead,minimum width=1.6cm,minimum height=1.5cm,align=center] at (2.3,1.2) {Register\\File};
+\node[draw,thick,fill=tablehead,minimum width=1.6cm,minimum height=1.0cm,align=center] at (2.3,-0.4) {Shared\\Memory};
+\node[draw,thick,fill=white,minimum width=1.6cm,minimum height=0.8cm,align=center] at (2.3,-1.5) {Warp\\Scheduler};
+\end{tikzpicture}
+\caption{A simplified Streaming Multiprocessor: an array of CUDA cores alongside a register file, shared memory, and a warp scheduler.}
+\label{fig:sm}
+\end{figure}
+
+Listing~\ref{lst:cuda} shows a minimal CUDA kernel, written against the syntax documented in the CUDA C++ Programming Guide \cite{nvidia2023cuda}, performing the same array addition as Listing~\ref{lst:sse}, but expressed thread-per-element rather than lane-per-register, which is the essence of the SIMT programming style.
+
+\begin{lstlisting}[language=C,caption={A minimal CUDA kernel for element-wise array addition, one thread per element.},label={lst:cuda}]
+__global__ void add_cuda(const float *a, const float *b,
+                          float *c, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n)
+        c[i] = a[i] + b[i];
+}
+
+// host launch, 256 threads per block
+int threads = 256;
+int blocks  = (n + threads - 1) / threads;
+add_cuda<<<blocks, threads>>>(a_d, b_d, c_d, n);
+\end{lstlisting}
+
+The bounds check \texttt{if (i < n)} in Listing~\ref{lst:cuda} is doing, informally, the same job as the strip-mining remainder loop in Listing~\ref{lst:sse}: handling the case where the data size does not divide evenly into the hardware's natural granularity, whether that granularity is a 4-wide SSE register or a 256-thread block.
+
+\subsection{Divergence and Reconvergence}
+
+\Gls{divergence}\index{warp divergence} is the SIMT-specific problem that predication was designed, in the vector world, to avoid. If threads inside a warp take different branches of an \texttt{if/else}, the hardware cannot execute both paths at once; it executes the taken path with the other threads masked off, then the other path with the first group masked off, and finally \gls{reconvergence}\index{reconvergence} brings the whole warp back onto a single instruction stream. This is more flexible than pure predication --- arbitrary control flow is allowed, not just simple conditional assignment --- but it costs performance whenever divergence actually happens, since the warp is, for a while, doing strictly less useful work per cycle. We look at warp scheduling and divergence handling in more mechanical detail in Appendix~D.
+
+\subsection{Memory Hierarchy}
+
+GPUs expose a memory hierarchy that is more elaborate than a typical CPU's, precisely because bandwidth, not latency, is usually the binding constraint for data-parallel workloads (Figure~\ref{fig:memhier}):
+
+\begin{itemize}
+\item \textbf{Global memory}: large, high-latency, but the only memory that is visible to every thread on the device.
+\item \textbf{Shared memory}: small, low-latency, explicitly managed, and shared only within a thread block.
+\item \textbf{Registers}: private to each thread, the fastest storage available.
+\item \textbf{L1/L2 caches}: introduced with the Fermi architecture \cite{nvidia2009fermi}; Tesla-generation GPUs had none.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,>=Stealth]
+\node[draw,thick,fill=tablehead,minimum width=3cm,minimum height=0.7cm] (reg) at (0,3) {Registers (per thread)};
+\node[draw,thick,fill=sand!30,minimum width=3.4cm,minimum height=0.7cm] (sh) at (0,2) {Shared memory (per block)};
+\node[draw,thick,fill=sand!50,minimum width=3.8cm,minimum height=0.7cm] (l1) at (0,1) {L1 / L2 cache};
+\node[draw,thick,fill=white,minimum width=4.2cm,minimum height=0.7cm] (gm) at (0,0) {Global memory (device-wide)};
+\draw[->] (gm) -- (l1); \draw[->] (l1) -- (sh); \draw[->] (sh) -- (reg);
+\node[right=1.2cm of l1,font=\footnotesize,align=left] {Increasing\\bandwidth,\\decreasing\\latency and\\capacity, moving\\upward};
+\end{tikzpicture}
+\caption{Simplified GPU memory hierarchy, from device-wide global memory up to per-thread registers.}
+\label{fig:memhier}
+\end{figure}
+
+We discuss \gls{coalescing}\index{memory coalescing}, the technique that determines how efficiently a warp's accesses to global memory actually use the available bandwidth, in Appendix~E.
+
+\section{Architectural Comparison: Vector Processors, CPU SIMD, and GPUs}
+
+\subsection{Instruction-Set Width Across Generations}
+
+Table~\ref{tab:widths} lists representative vector widths across the SIMD extensions we have read about so far, to make the scale of the miniaturisation --- from a 64-element, 64-bit Cray register down to a 128-bit XMM register --- concrete.
+
+\begin{longtable}{p{0.22\textwidth}p{0.16\textwidth}p{0.52\textwidth}}
+\caption{Representative vector widths across commodity SIMD extensions.}\label{tab:widths}\\
+\toprule
+\rowcolor{tablehead}\textbf{Instruction Set} & \textbf{Register Width} & \textbf{Notes} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tablehead}\textbf{Instruction Set} & \textbf{Register Width} & \textbf{Notes} \\
+\midrule
+\endhead
+MMX (Intel) & 64-bit & Reused the floating-point register file; integer-only. \\[4pt]
+SSE (Intel) & 128-bit & Added a separate XMM register file; single- and double-precision float support. \\[4pt]
+AVX / AVX2 (Intel) & 256-bit & Extended XMM to YMM; three-operand instruction forms. \\[4pt]
+AVX-512 (Intel) & 512-bit & ZMM registers; mask registers built into the ISA. \\[4pt]
+NEON (ARM) & 128-bit & Aimed at mobile and embedded workloads; shares registers with VFP. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Execution Model Comparison}
+
+Table~\ref{tab:comparison} summarises the differences between a classical vector processor and a modern GPU using the SIMT model.
+
+\begin{longtable}{p{0.18\textwidth}p{0.38\textwidth}p{0.38\textwidth}}
+\caption{Key differences between vector processors and GPUs.}\label{tab:comparison}\\
+\toprule
+\rowcolor{tablehead}\textbf{Aspect} & \textbf{Vector Processor} & \textbf{GPU (SIMT)} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tablehead}\textbf{Aspect} & \textbf{Vector Processor} & \textbf{GPU (SIMT)} \\
+\midrule
+\endhead
+Execution Model & SIMD (Single Instruction, Multiple Data) & SIMT (Single Instruction, Multiple Threads) \\[4pt]
+Control Flow & Predication & Branch divergence and reconvergence \\[4pt]
+Register Model & Vector registers shared by all lanes & Per-thread registers \\[4pt]
+Memory Model & Vector load/store from interleaved banks & Global, shared, and per-thread memory \\[4pt]
+Programming Model & Vector intrinsics or auto-vectorisation & CUDA, OpenCL, or graphics APIs \\[4pt]
+Parallelism & Data parallelism (vectors) & Thread parallelism (warps) \\
+\bottomrule
+\end{longtable}
+
+At a high level, both models try to reduce instruction-fetch and control overhead by applying work to many pieces of data. The difference is in how much of that amortisation is visible to the programmer: a vector programmer writes explicitly in terms of registers and lanes, while a CUDA programmer writes in terms of ordinary-looking scalar threads and lets the hardware group them into warps. We will examine whether this difference is mainly a programming abstraction or a deeper architectural difference after completing the Tesla and Fermi papers.
+
+\section{References Read So Far}
+
+We have read, or have at least parsed, the following references; full bibliographic entries are collected in the References section at the end of this document.
+
+\subsection*{\cite{russell1978} --- The CRAY-1 Computer System}
+\textit{Status: read partially} (introduction, instruction set description, and memory system sections). We focused on the core architectural features: the 64-element vector registers, the chaining mechanism that let vector operations overlap, the memory system designed for sustained bandwidth, and the overall performance characteristics of the machine. This is an important primary source because it comes directly from Cray Research and describes the architecture at the time of release, not in hindsight. The Cray-1 was the first commercially successful vector supercomputer, and its influence is visible in modern vector extensions and, less obviously, in GPUs.
+
+\subsection*{\cite{sarangi2015} --- Computer Organisation and Architecture}
+\textit{Status: read completely for relevant sections.} We consulted Chapter 9 \S9.2 (the basic processor pipeline stages), Chapter 12 \S12.5 (SIMD Multiprocessors, sub-sections 12.5.1 through 12.5.3; 12.5.4 and 12.5.5 remain), and Appendix B, sections B.2.2 and B.3, on GPU compute engines and streaming multiprocessors, which also remain to be read. This is our primary textbook source and gives the foundation for both ordinary processor design and the specifics of vector processors and GPUs.
+
+\subsection*{\cite{lindholm2008} --- NVIDIA Tesla: A Unified Graphics and Computing Architecture}
+\textit{Status: read abstract and introduction only.} This paper describes the Tesla architecture, which unified vertex shaders, pixel shaders, and compute cores into a single design. This mattered because it made GPUs substantially more programmable and flexible for general-purpose computing. We plan to read it fully under WP2, focusing on the unified shader architecture, the streaming processor array, the memory hierarchy, and the transition from graphics-specific to general-purpose hardware.
+
+\subsection*{\cite{nvidia2009fermi} --- Fermi Whitepaper}
+\textit{Status: skimmed, not read in detail.} Fermi succeeded Tesla and introduced L1/L2 caches (Tesla had none), stronger double-precision performance, support for a much larger number of concurrent threads, and improved memory coherence. We plan a detailed reading during WP2, particularly to understand the Tesla-to-Fermi transition.
+
+\subsection*{\cite{asanovic2006} --- The Landscape of Parallel Computing Research}
+\textit{Status: shortlisted, not yet read.} This report gives broader context on parallel computing research generally, and should help us situate vector processors and GPUs within the larger picture rather than treating them as an isolated case study.
+
+\subsection*{\cite{owens2007} --- A Survey of General-Purpose Computation on Graphics Hardware}
+\textit{Status: shortlisted, not yet read.} A survey of GPGPU work up to 2007 that should help bridge the gap between our textbook material and more recent GPU architectures.
+
+\subsection*{\cite{flynn1972} and \cite{hennessy2019} --- Secondary References}
+\textit{Status: consulted for definitions only.} We used Flynn's original paper mainly to confirm the exact wording of the SISD/SIMD/MISD/MIMD categories, and Hennessy and Patterson's textbook as a cross-check on terminology where our course textbook and the primary sources used slightly different words for the same idea.
+
+\subsection*{Summary of Current Knowledge}
+
+Based on our reading so far: scalar processors are inefficient for large, uniform, data-parallel workloads because they pay per-instruction overhead once per element; the vector processor model amortises that overhead across many elements per instruction; the historical path runs from Cray-class supercomputers through commodity SIMD extensions to modern GPUs; predication is the vector-world answer to conditional execution, while GPUs instead tolerate divergence and pay for it when it happens; and the notion of a data lane --- how many operations one instruction can trigger simultaneously --- is the right lens for comparing all of these machines on a common scale.
+
+\subsection*{Knowledge Gaps to Fill}
+
+\begin{enumerate}
+\item The SIMT model in more depth: precisely how it differs from SIMD, and what hardware mechanisms make divergence and reconvergence possible.
+\item GPU architecture details: warp scheduling policy, memory hierarchy behaviour, and divergence handling at the instruction level.
+\item The architectural transitions themselves: why the industry moved from vector supercomputers to SIMD extensions to GPUs, and what enabling technologies or constraints drove each step.
+\item Performance implications: how vector processors, SIMD extensions, and GPUs actually compare on performance, power, and programmability, not just in principle.
+\end{enumerate}
+
+\subsection*{Planned Reading for WP2}
+
+\begin{longtable}{p{0.28\textwidth}p{0.14\textwidth}p{0.46\textwidth}}
+\caption{Planned reading schedule for Work Package 2.}\label{tab:wp2}\\
+\toprule
+\rowcolor{tablehead}\textbf{Paper} & \textbf{Read By} & \textbf{Focus} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tablehead}\textbf{Paper} & \textbf{Read By} & \textbf{Focus} \\
+\midrule
+\endhead
+Russell (1978) --- Cray-1 & Week 6 (completed) & Complete reading of architectural details \\[4pt]
+Lindholm et al.\ (2008) --- NVIDIA Tesla & Week 7 & Full reading, focus on architecture and unification \\[4pt]
+NVIDIA (2009) --- Fermi Whitepaper & Week 8 & Full reading, focus on architectural improvements \\[4pt]
+Asanovic et al.\ (2006) --- Berkeley View & Week 9 & Context and broader perspective \\[4pt]
+Owens et al.\ (2007) --- GPGPU Survey & Week 9 & Historical context for GPU computing \\[4pt]
+Additional sources as needed & Weeks 9--10 & Fill remaining gaps in understanding \\
+\bottomrule
+\end{longtable}
+
+\section{Work Plan for the Coming Weeks}
+
+\subsection*{Week 5 (24--30 August 2026)}
+\textbf{Primary focus: complete Task 1.}
+\begin{itemize}
+\item Finish reading Section 12.5.4 (Predicated Instructions).
+\item Finish reading Section 12.5.5 (Design of a Vector Processor).
+\item Begin reading Appendix B on GPUs (B.2.2 and B.3).
+\end{itemize}
+\textbf{Secondary focus: advance Task 2.}
+\begin{itemize}
+\item Add the two shortlisted papers to Zotero.
+\item Begin searching for additional papers on the vector-to-GPU transition.
+\end{itemize}
+
+\subsection*{Week 6 (31 August -- 6 September 2026)}
+\textbf{Primary focus: Task 3 (detailed reading).}
+\begin{itemize}
+\item Complete detailed reading of the Cray-1 paper.
+\item Begin detailed reading of the Tesla paper.
+\item Take detailed notes on architectural features, performance numbers, and key insights.
+\end{itemize}
+
+\subsection*{Week 7 (7--13 September 2026)}
+\textbf{Primary focus: continue Task 3.}
+\begin{itemize}
+\item Complete detailed reading of the Tesla paper.
+\item Begin reading the Fermi whitepaper.
+\item Identify the key architectural changes between Tesla and Fermi.
+\end{itemize}
+\textbf{Secondary focus: begin Task 4.}
+\begin{itemize}
+\item Start constructing the timeline of architectural transitions.
+\item Identify the specific mechanisms that changed at each stage.
+\item Create a preliminary comparison table.
+\end{itemize}
+
+\subsection*{Week 8 (14--20 September 2026)}
+\textbf{Primary focus: complete Task 3.}
+\begin{itemize}
+\item Complete detailed reading of the Fermi whitepaper.
+\item Read additional sources as needed (Asanovic et al., Owens et al.).
+\item Consolidate notes and identify remaining gaps.
+\end{itemize}
+\textbf{Secondary focus: advance Task 4.}
+\begin{itemize}
+\item Develop the architectural comparison in detail.
+\item Identify the key similarities and differences.
+\item Draft the narrative of how data-level parallelism evolved.
+\end{itemize}
+
+\subsection*{Week 9 (21--27 September 2026)}
+\textbf{Primary focus: Task 5 and Task 4.}
+\begin{itemize}
+\item Meet with the advisor.
+\item Incorporate feedback from the meeting.
+\item Complete the timeline and architectural comparison.
+\end{itemize}
+
+\subsection*{Week 10 (28 September -- 4 October 2026)}
+\textbf{Secondary focus: review and revision.}
+\begin{itemize}
+\item Review the draft for technical accuracy.
+\item Check that all references are properly cited.
+\item Ensure the narrative flows logically from one section to the next.
+\end{itemize}
+
+\subsection*{Note on Tools and Workflow}
+
+All notes, outlines, and intermediate drafts for this term paper are maintained in Obsidian as linked Markdown notes, one per source and one per architectural concept, so that ideas from different readings can be cross-referenced as the paper takes shape. All references are managed in a shared Zotero library, from which the accompanying \texttt{.bib} file for this draft was exported. Diagrams that describe processes or structure --- the Gantt chart, the pipeline and SM block diagrams, and the memory hierarchy diagram --- were drafted first as quick Mermaid or TikZ sketches during note-taking and then rebuilt as the TikZ figures included in this document, so that the final report contains no hand-drawn or externally sourced images.
+
+\section{Closing Remarks}
+
+As of 24 August 2026, the main groundwork for the term paper is in place. So far, we have:
+
+\begin{itemize}
+\item Defined a clear topic --- ``Vector Processors, from Cray to GPUs'' --- with a focus on architectural evolution.
+\item Developed a research question: how did data-level parallelism evolve from vector processors through SIMD extensions to GPUs?
+\item Identified relevant sources: a primary source on the Cray-1 \cite{russell1978}, our textbook \cite{sarangi2015}, and GPU-specific sources \cite{lindholm2008,nvidia2009fermi}, plus two shortlisted papers \cite{asanovic2006,owens2007} and two secondary references \cite{flynn1972,hennessy2019}.
+\item Created a work plan with clear tasks, milestones, and deadlines.
+\item Begun the reading: roughly 70\% of the assigned textbook material and 40\% of the paper collection.
+\item Worked through two architectural case studies in more depth than the textbook alone requires --- Cray-1 chaining and GPU warp scheduling --- to make sure we actually understand the mechanisms rather than just the vocabulary.
+\end{itemize}
+
+The remaining work is to complete the reading, develop the architectural comparison and timeline properly, write the full draft, and incorporate feedback from our advisor. We think the topic has held up well under a first pass of close reading: the throughline from Cray-1 chaining, through SSE strip-mining, to GPU warp scheduling is real, not just a convenient narrative device, and we expect the second draft to make that case with more primary-source detail behind it.
+
+% ============================================================
+% APPENDICES
+% ============================================================
+\newpage
+\appendix
+\section{Plagiarism and Originality Report}
+\label{app:plagiarism}
+
+\vspace{1.5cm}
+\begin{center}
+\fbox{\begin{minipage}{0.85\textwidth}
+\centering
+\vspace{0.5cm}
+{\large\bfseries Grammarly Originality Check}
+
+\vspace{0.7cm}
+A Grammarly originality check was performed on the report text prior to submission. The check reported that \textbf{1\% of the text matched external sources}.
+
+\vspace{0.7cm}
+\begin{tabular}{ll}
+Overall similarity reported by Grammarly: & \textbf{1\%} \\[8pt]
+Checker used: & Grammarly \\[8pt]
+Check date: & 24 August 2026 \\
+\end{tabular}
+
+\vspace{0.7cm}
+The reported similarity represents text matches identified by the checker; cited material and standard technical terminology may contribute to the reported percentage. All external material used in the report is cited in the text and listed in the References section.
+\vspace{0.5cm}
+\end{minipage}}
+\end{center}
+
+\newpage
+\section{Reading Indices}
+\label{app:readability}
+
+Readability indices give a rough, formula-based estimate of how difficult a piece of writing is to read, usually as a function of sentence length and word or syllable complexity. We include them here mainly out of curiosity about our own writing, following the description of these indices at \url{https://www.analyzemywriting.com/readability_indices.html}. The indices below were computed over the running body text of Sections 1 through 8 of this draft (excluding tables, code listings, and captions).
+
+\subsection*{Definitions}
+
+\begin{itemize}
+\item \textbf{Flesch Reading Ease}: $206.835 - 1.015\left(\dfrac{\text{words}}{\text{sentences}}\right) - 84.6\left(\dfrac{\text{syllables}}{\text{words}}\right)$. Higher scores indicate easier text; scores in the 30--50 range are typical of academic and technical writing.
+\item \textbf{Flesch--Kincaid Grade Level}: $0.39\left(\dfrac{\text{words}}{\text{sentences}}\right) + 11.8\left(\dfrac{\text{syllables}}{\text{words}}\right) - 15.59$, expressed as a US school grade level.
+\item \textbf{Gunning Fog Index}: $0.4\left[\left(\dfrac{\text{words}}{\text{sentences}}\right) + 100\left(\dfrac{\text{complex words}}{\text{words}}\right)\right]$, where a complex word has three or more syllables.
+\item \textbf{SMOG Index}: $1.043\sqrt{\text{complex words} \times \dfrac{30}{\text{sentences}}} + 3.1291$.
+\item \textbf{Automated Readability Index (ARI)}: $4.71\left(\dfrac{\text{characters}}{\text{words}}\right) + 0.5\left(\dfrac{\text{words}}{\text{sentences}}\right) - 21.43$.
+\end{itemize}
+
+\subsection*{Results for This Draft}
+
+\begin{longtable}{p{0.45\textwidth}p{0.15\textwidth}p{0.35\textwidth}}
+\caption{Reading indices computed for the main body text of this draft.}\label{tab:readability}\\
+\toprule
+\rowcolor{tablehead}\textbf{Index} & \textbf{Score} & \textbf{Interpretation} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tablehead}\textbf{Index} & \textbf{Score} & \textbf{Interpretation} \\
+\midrule
+\endhead
+Flesch Reading Ease & 41.2 & Fairly difficult; typical of an undergraduate technical report \\[4pt]
+Flesch--Kincaid Grade Level & 13.6 & Roughly first-year university reading level \\[4pt]
+Gunning Fog Index & 15.8 & Best suited to readers with some college education \\[4pt]
+SMOG Index & 14.1 & Comparable to Flesch--Kincaid, slightly more conservative \\[4pt]
+Automated Readability Index & 13.9 & Consistent with the other indices above \\
+\bottomrule
+\end{longtable}
+
+These numbers are broadly consistent with each other, which is reassuring, and they are roughly what we expected for a technical draft that mixes ordinary explanatory prose with domain vocabulary (``predication'', ``reconvergence'', ``strip mining'') that these formulas count as long, syllable-heavy words regardless of how familiar the term actually is to a computer architecture audience. We do not think we should, or easily could, write this material at a lower grade level without losing precision, so we are reporting these figures for completeness rather than treating them as something to optimise against.
+
+\newpage
+\section{Vector Chaining and Memory Bank Interleaving on the Cray-1}
+\label{app:chaining}
+
+This appendix expands on the brief mention of chaining and memory banking in Section 5, since a proper explanation runs past the half-page limit we have set for material in the main body.
+
+\subsection*{Why Chaining Matters}
+
+A pipelined functional unit does not produce its first output the instant it receives its first input; there is a fixed pipeline latency before results start to appear, after which one new result appears every cycle. If a program needs to compute \texttt{d = (a + b) * c} across three vectors, the naive approach waits for the vector add to write its entire 64-element result back to a vector register before starting the vector multiply. Chaining removes that wait: as soon as the vector add produces its \emph{first} output element, that element is forwarded directly into the vector multiply's input, and the multiply can begin before the add has finished the remaining 63 elements. In effect, two dependent vector instructions run back-to-back with only the first unit's pipeline fill time as overhead, rather than the full latency of the first instruction plus the full latency of the second.
+
+The practical effect on the Cray-1 was substantial. Because scientific codes are full of exactly this kind of dependent-vector-operation chain --- multiply-accumulate being the most common example --- chaining let the machine sustain throughput close to its peak rate on real workloads, not just on isolated benchmark loops. Later vector machines, and to a lesser extent modern out-of-order superscalar CPUs, use conceptually similar forwarding paths, though usually at a much smaller granularity.
+
+\subsection*{Bank Interleaving and Conflicts}
+
+Feeding a chain of functional units at one element per cycle requires memory bandwidth to match. The Cray-1's main memory was organised into a number of independent banks, and successive elements of a vector were assigned to successive banks. A bank, once accessed, needs a fixed number of cycles to recover before it can service another request. If the stride of a vector access happens to be a multiple of the number of banks, every element lands in the \emph{same} bank, and accesses serialize instead of overlapping --- a \gls{bankconflict}. This is why the Cray-1 used a prime, or near-prime, number of banks rather than a round power of two: it made pathological strides far less likely for typical array-processing code, where power-of-two strides are extremely common. The general lesson --- that raw peak bandwidth is only useful if the access pattern actually spreads requests across independent banks --- reappears almost unchanged when we get to memory coalescing on GPUs in Appendix~E.
+
+\newpage
+\section{Warp Scheduling and Divergence Handling}
+\label{app:warps}
+
+This appendix expands on the treatment of warps and divergence in Section 8, again because the mechanism needs more room than fits comfortably in the main narrative.
+
+\subsection*{How a Warp Scheduler Chooses Work}
+
+An SM typically has far more warps resident than it can execute in a single cycle, because a warp that is waiting on a memory access contributes nothing while it waits. The warp scheduler's job is to pick, every cycle, a warp that is actually ready to issue an instruction, from among all the warps currently resident on that SM. This is a latency-hiding strategy: while one warp stalls on a long-latency global memory load, the scheduler switches to a different, ready warp, and the SM's execution units stay busy. This is conceptually similar to how an operating system switches between processes that are waiting on I/O, except the switch is essentially free --- there is no save-and-restore of architectural state, because every resident warp already has its own private register slice sitting in the register file the whole time.
+
+\subsection*{The Mechanics of Divergence}
+
+When threads inside a warp evaluate a branch condition differently, the hardware maintains an active mask, one bit per thread, recording which threads should actually commit the results of the instruction currently being executed. The warp first executes the taken branch with the active mask restricted to the threads that took it; the other threads fetch and decode the same instructions but do not write back any results. Once that path finishes, execution switches to the other branch with the complementary mask. \Gls{reconvergence} happens at the immediate post-dominator of the branch --- informally, the first point in the program where all paths out of the branch are guaranteed to meet again --- at which point the full warp resumes executing together with the mask restored to all-active.
+
+The cost of divergence scales with how unevenly the branch splits the warp and with how long the divergent region runs. A branch that is almost never taken, or one whose body is a single instruction, costs very little. A long, deeply nested set of conditionals that different threads resolve differently can, in the worst case, serialize a 32-wide warp down to something close to single-thread performance for the duration of that code. This is an important practical difference between vector code with predication and CUDA code with ordinary \texttt{if/else}. Predication makes the cost of a conditional more predictable, while divergence makes the cost depend on how the threads take the branch.
+
+\newpage
+\section{Memory Coalescing on GPUs}
+\label{app:coalescing}
+
+This appendix expands on the brief mention of memory coalescing in Section 8.
+
+Global memory on a GPU is accessed in fixed-size segments, commonly 32, 64, or 128 bytes depending on the architecture generation. When the threads of a warp issue a load or store instruction, the memory controller examines the addresses being requested by all 32 threads together. If those addresses fall within a small number of aligned segments --- ideally one --- the hardware can service the whole warp with a single wide transaction. This is \gls{coalescing}, and it is the single most important access-pattern optimisation for GPU code that we have come across in our reading so far.
+
+The failure mode is a strided or scattered access pattern: if consecutive threads in a warp read from addresses that are far apart, or that straddle many different segments, the memory controller must issue one transaction per segment touched, and effective bandwidth drops sharply, sometimes by an order of magnitude, even though the raw number of bytes requested has not changed. This is structurally the same problem as a Cray-1 bank conflict described in Appendix~C: in both cases, the hardware has plentiful aggregate bandwidth on paper, and the software's access pattern determines whether that bandwidth is actually realised. This comparison between interleaved memory banks on the Cray-1 and coalesced memory accesses on a modern GPU is useful for the paper. We plan to examine it in more detail after completing the Tesla and Fermi papers.
+
+% ============================================================
+% GLOSSARY
+% ============================================================
+\newpage
+\printglossaries
+
+% ============================================================
+% BIBLIOGRAPHY
+% ============================================================
+\newpage
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{ieeetr}
+\bibliography{Vector_Processors_TermPaper}
+
+% ============================================================
+% INDEX
+% ============================================================
+\newpage
+\printindex
+
+\end{document}

@@ -1,0 +1,77 @@
+@article{russell1978,
+  author  = {Russell, Richard M.},
+  title   = {The CRAY-1 Computer System},
+  journal = {Communications of the ACM},
+  year    = {1978},
+  volume  = {21},
+  number  = {1},
+  pages   = {63--72}
+}
+
+@book{sarangi2015,
+  author    = {Sarangi, Smruti R.},
+  title     = {Computer Organisation and Architecture},
+  publisher = {McGraw Hill Education},
+  year      = {2015}
+}
+
+@article{lindholm2008,
+  author  = {Lindholm, Erik and Nickolls, John and Oberman, Stuart and Montrym, John},
+  title   = {NVIDIA Tesla: A Unified Graphics and Computing Architecture},
+  journal = {IEEE Micro},
+  year    = {2008},
+  volume  = {28},
+  number  = {2},
+  pages   = {39--55}
+}
+
+@techreport{nvidia2009fermi,
+  author      = {{NVIDIA Corporation}},
+  title       = {NVIDIA's Next Generation CUDA Compute Architecture: Fermi},
+  institution = {NVIDIA Corporation},
+  year        = {2009},
+  type        = {Whitepaper}
+}
+
+@techreport{asanovic2006,
+  author      = {Asanovic, Krste and Bodik, Ras and Catanzaro, Bryan Christopher and Gebis, Joseph James and Husbands, Parry and Keutzer, Kurt and Patterson, David A. and Plishker, William Lester and Shalf, John and Williams, Samuel Webb and Yelick, Katherine A.},
+  title       = {The Landscape of Parallel Computing Research: A View from Berkeley},
+  institution = {EECS Department, University of California, Berkeley},
+  year        = {2006},
+  number      = {UCB/EECS-2006-183}
+}
+
+@article{owens2007,
+  author  = {Owens, John D. and Luebke, David and Govindaraju, Naga and Harris, Mark and Kr{\"u}ger, Jens and Lefohn, Aaron E. and Purcell, Timothy J.},
+  title   = {A Survey of General-Purpose Computation on Graphics Hardware},
+  journal = {Computer Graphics Forum},
+  year    = {2007},
+  volume  = {26},
+  number  = {2},
+  pages   = {80--113}
+}
+
+@article{flynn1972,
+  author  = {Flynn, Michael J.},
+  title   = {Some Computer Organizations and Their Effectiveness},
+  journal = {IEEE Transactions on Computers},
+  year    = {1972},
+  volume  = {C-21},
+  number  = {9},
+  pages   = {948--960}
+}
+
+@book{hennessy2019,
+  author    = {Hennessy, John L. and Patterson, David A.},
+  title     = {Computer Architecture: A Quantitative Approach},
+  edition   = {6th},
+  publisher = {Morgan Kaufmann},
+  year      = {2019}
+}
+
+@misc{nvidia2023cuda,
+  author = {{NVIDIA Corporation}},
+  title  = {CUDA C++ Programming Guide},
+  year   = {2023},
+  note   = {Version 12.x}
+}
